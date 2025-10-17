@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  password_hash    String?
+  name             String?
+  role             UserRole  @default(STUDENT)
+  bio              String?
+  location_city    String?
+  location_country String?
+  lat              Float?
+  lng              Float?
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+
+  // Relations
+  tutor_profile    Tutor?
+  student_bookings Booking[] @relation("StudentBookings")
+  tutor_bookings   Booking[] @relation("TutorBookings")
+  reviews_written  Review[]
+  cart             Cart?
+  files            File[]
+
+  @@map("users")
+}
+
+model Tutor {
+  id               String    @id @default(uuid())
+  user_id          String    @unique
+  headline         String?
+  rate_per_hour    Float?
+  subjects         Json?
+  experience_years Int?      @default(0)
+  certifications   Json?
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+
+  // Relations
+  user         User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  availability AvailabilitySlot[]
+  // bookings     Booking[]         @relation("TutorBookings")
+  reviews      Review[]
+
+  @@map("tutors")
+}
+
+model AvailabilitySlot {
+  id          String   @id @default(uuid())
+  tutor_id    String
+  day_of_week Int
+  start_time  String
+  end_time    String
+  recurring   Boolean  @default(true)
+  created_at  DateTime @default(now())
+
+  // Relations
+  tutor Tutor @relation(fields: [tutor_id], references: [id], onDelete: Cascade)
+
+  @@unique([tutor_id, day_of_week, start_time, end_time])
+  @@map("availability_slots")
+}
+
+model Booking {
+  id         String        @id @default(uuid())
+  student_id String
+  tutor_id   String
+  subject    String?
+  start_time DateTime
+  end_time   DateTime
+  price      Float
+  status     BookingStatus @default(PENDING)
+  created_at DateTime      @default(now())
+
+  // Relations - FIXED: Added relation fields
+  student User @relation("StudentBookings", fields: [student_id], references: [id])
+  tutor   User @relation("TutorBookings", fields: [tutor_id], references: [id])
+
+  @@map("bookings")
+}
+
+model Cart {
+  id        String   @id @default(uuid())
+  user_id   String   @unique
+  items     Json?
+  updated_at DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("carts")
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  tutor_id   String
+  student_id String
+  rating     Int
+  comment    String?
+  created_at DateTime @default(now())
+
+  // Relations
+  tutor   Tutor @relation(fields: [tutor_id], references: [id], onDelete: Cascade)
+  student User  @relation(fields: [student_id], references: [id])
+
+  @@map("reviews")
+}
+
+model File {
+  id         String   @id @default(uuid())
+  user_id    String
+  path       String
+  type       String?
+  created_at DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("files")
+}
+
+enum UserRole {
+  STUDENT
+  TUTOR
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}

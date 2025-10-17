@@ -1,0 +1,9 @@
+const express = require('express');
+const router = express.Router();
+const checkoutController = require('../controllers/checkoutController');
+const auth = require('../middleware/auth');
+
+router.post('/apply-promo', auth(), checkoutController.applyPromo);
+router.post('/', auth(), checkoutController.checkout);
+
+module.exports = router;
